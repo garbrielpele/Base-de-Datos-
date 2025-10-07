@@ -1,0 +1,190 @@
+CREATE DATABASE concesionario;
+USE concesionario;
+
+TABLAS PRINCIPALES
+//Nombre de las marcas
+CREATE TABLE Marca (
+    id_marca INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL
+);
+//Modelos con sus especificaciones
+CREATE TABLE Modelo (
+    id_modelo INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL,
+    id_marca INT NOT NULL,
+    precio_base DECIMAL(10,2) NOT NULL,
+    descuento DECIMAL(5,2),
+    potencia INT,
+    cilindrada INT,
+    FOREIGN KEY (id_marca) REFERENCES Marca(id_marca)
+);
+//Equipamiento de serie o extra
+CREATE TABLE Equipamiento (
+    id_equipamiento INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL
+);
+//Equipamiento base de cada modelo
+CREATE TABLE Equipamiento_Serie (
+    id_modelo INT,
+    id_equipamiento INT,
+    PRIMARY KEY (id_modelo, id_equipamiento),
+    FOREIGN KEY (id_modelo) REFERENCES Modelo(id_modelo),
+    FOREIGN KEY (id_equipamiento) REFERENCES Equipamiento(id_equipamiento)
+);
+//Equipamiento extra y precio del mismo
+CREATE TABLE Equipamiento_Extra (
+    id_modelo INT,
+    id_equipamiento INT,
+    precio_extra DECIMAL(10,2),//10 digitos totales y 2 los que van desp del punto
+    PRIMARY KEY (id_modelo, id_equipamiento),
+    FOREIGN KEY (id_modelo) REFERENCES Modelo(id_modelo),
+    FOREIGN KEY (id_equipamiento) REFERENCES Equipamiento(id_equipamiento)
+);
+//Datos de Concesionarios
+CREATE TABLE Concesionario (
+    id_concesionario INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100),
+    domicilio VARCHAR(100),
+    cuit VARCHAR(20)
+);
+//Datos de servicios y para que consecionario trabjan
+CREATE TABLE Servicio_Oficial (
+    id_servicio INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100),
+    domicilio VARCHAR(100),
+    cuit VARCHAR(20),
+    id_concesionario INT,
+    FOREIGN KEY (id_concesionario) REFERENCES Concesionario(id_concesionario)
+);
+//Vendedores y el consecionario que trabajan
+CREATE TABLE Vendedor (
+    id_vendedor INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100),
+    dni VARCHAR(20),
+    domicilio VARCHAR(100),
+    id_concesionario INT,
+    FOREIGN KEY (id_concesionario) REFERENCES Concesionario(id_concesionario)
+);
+//stock y en donde se encuentra el automovil
+CREATE TABLE Automovil (
+    num_chasis VARCHAR(30) PRIMARY KEY,
+    id_modelo INT,
+    id_concesionario INT,
+    id_servicio INT NULL,
+    precio DECIMAL(10,2),
+    estado VARCHAR(30),
+    FOREIGN KEY (id_modelo) REFERENCES Modelo(id_modelo),
+    FOREIGN KEY (id_concesionario) REFERENCES Concesionario(id_concesionario),
+    FOREIGN KEY (id_servicio) REFERENCES Servicio_Oficial(id_servicio)
+);
+//Tabla ventas para relacionar el vendedor con el automovil que vendio/forma de pago/si salio del stock o de fabrica
+CREATE TABLE Venta (
+    id_venta INT AUTO_INCREMENT PRIMARY KEY,
+    num_chasis VARCHAR(30),
+    id_vendedor INT NULL,
+    id_servicio INT NULL,
+    fecha_venta DATE,
+    modo_pago ENUM('CONTADO', 'FINANCIERA'),
+    precio_final DECIMAL(10,2),
+    matricula VARCHAR(10),
+    de_stock BOOLEAN,
+    FOREIGN KEY (num_chasis) REFERENCES Automovil(num_chasis),
+    FOREIGN KEY (id_vendedor) REFERENCES Vendedor(id_vendedor),
+    FOREIGN KEY (id_servicio) REFERENCES Servicio_Oficial(id_servicio)
+);
+//Los extras agregados a la venta
+CREATE TABLE Venta_Extra (
+    id_venta INT,
+    id_equipamiento INT,
+    precio_extra DECIMAL(10,2),
+    PRIMARY KEY (id_venta, id_equipamiento),
+    FOREIGN KEY (id_venta) REFERENCES Venta(id_venta),
+    FOREIGN KEY (id_equipamiento) REFERENCES Equipamiento(id_equipamiento)
+);
+//insertamos todos los datos
+
+INSERT INTO Marca (nombre) VALUES ('Audi'), ('Volkswagen');
+
+INSERT INTO Modelo (nombre, id_marca, precio_base, descuento, potencia, cilindrada)
+VALUES 
+('A3', 1, 35000, 5, 150, 1600),
+('A4', 1, 45000, 10, 190, 2000),
+('Golf', 2, 30000, 0, 120, 1400),
+('Passat', 2, 40000, 7, 180, 1800);
+
+INSERT INTO Equipamiento (nombre)
+VALUES ('Airbag Conductor'), ('Airbag Acompañante'), ('Cierre Centralizado'),
+       ('Aire Acondicionado'), ('Pintura Metalizada');
+
+INSERT INTO Equipamiento_Serie VALUES
+(1, 1), (1, 3), (2, 1), (2, 2), (3, 3), (4, 1), (4, 3);
+
+INSERT INTO Equipamiento_Extra VALUES
+(1, 4, 1000), (1, 2, 800),
+(2, 5, 1200),
+(3, 4, 700), (3, 5, 900),
+(4, 2, 1000);
+
+INSERT INTO Concesionario (nombre, domicilio, cuit)
+VALUES ('Concesionaria Norte', 'San Miguel de Tucuman', '20-12345678-9');
+
+INSERT INTO Servicio_Oficial (nombre, domicilio, cuit, id_concesionario)
+VALUES ('Servicio Tucuman', 'Yerba Buena', '23-87654321-0', 1);
+
+INSERT INTO Vendedor (nombre, dni, domicilio, id_concesionario)
+VALUES ('Gabriel pelegrina', '30111222', 'SMT', 1),
+       ('Lucas Ruiz', '29555888', 'Yerba Buena', 1);
+
+INSERT INTO Automovil VALUES
+('CHS001', 1, 1, NULL, 36000, 'Disponible'),
+('CHS002', 2, 1, NULL, 47000, 'Vendido'),
+('CHS003', 3, 1, NULL, 31000, 'Disponible'),
+('CHS004', 4, 1, 1, 42000, 'Disponible'),
+('CHS005', 3, 1, NULL, 29000, 'Reservado');
+
+INSERT INTO Venta (num_chasis, id_vendedor, id_servicio, fecha_venta, modo_pago, precio_final, matricula, de_stock)
+VALUES ('CHS002', 1, NULL, '2025-09-25', 'CONTADO', 47000, 'AB123CD', TRUE);
+
+INSERT INTO Venta_Extra VALUES (1, 4, 1000), (1, 5, 1200);
+
+//consultas
+
+//Selecciona todos los automoviles
+SELECT * FROM Automovil;
+
+//Numero de chasis y precio > 30000
+SELECT num_chasis, precio FROM Automovil WHERE precio > 30000;
+
+//Modelos ordenados alfabeticamente
+SELECT nombre FROM Modelo ORDER BY nombre ASC;
+
+//Automovil mas caro
+SELECT * FROM Automovil WHERE precio = (SELECT MAX(precio) FROM Automovil);
+
+//Cantidad de automoviles
+SELECT COUNT(*) AS total_automoviles FROM Automovil;
+
+//Estados distintos
+SELECT DISTINCT estado FROM Automovil;
+
+//Precio promedio
+SELECT AVG(precio) AS promedio FROM Automovil;
+
+//Los 5 más baratos
+SELECT * FROM Automovil ORDER BY precio ASC LIMIT 5;
+
+//Automóviles entre 20000 y 35000 ordenados desc
+SELECT * FROM Automovil WHERE precio BETWEEN 20000 AND 35000 ORDER BY precio DESC;
+
+//Valor total del inventario
+SELECT SUM(precio) AS valor_total FROM Automovil;
+
+//Precio mas caro y mas barato
+SELECT MAX(precio) AS maximo, MIN(precio) AS minimo FROM Automovil;
+
+//Chasis con precio mayor al promedio
+SELECT num_chasis FROM Automovil
+WHERE precio > (SELECT AVG(precio) FROM Automovil);
+
+//Rango de precios
+SELECT (MAX(precio) - MIN(precio)) AS rango_precios FROM Automovil;
